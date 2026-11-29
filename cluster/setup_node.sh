@@ -41,14 +41,27 @@ fetch() {  # fetch URL DEST
   local url="$1" dst="$2"
   if [[ -s "$dst" ]]; then info "cached: $(basename "$dst")"; return; fi
   info "downloading $(basename "$dst")"
-  curl -fL --retry 3 --progress-bar -o "$dst.part" "$url" && mv "$dst.part" "$dst"
+  if curl -fL --retry 3 --progress-bar -o "$dst.part" "$url"; then mv "$dst.part" "$dst"
+  else rm -f "$dst.part"; return 1; fi
 }
 
 # --------------------------------------------------------------- 3. Hadoop
+# "lean" tarball = same Hadoop without the ~500 MB AWS SDK bundle (not needed here).
+# An already downloaded hadoop-$HADOOP_VERSION.tar.gz placed in $NL_HOME/downloads is reused.
 HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION.tar.gz"
-fetch "https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION.tar.gz" "$HADOOP_TGZ"
-if [[ ! -d "$NL_HOME/hadoop-$HADOOP_VERSION" ]]; then
-  info "extracting Hadoop"; tar -xzf "$HADOOP_TGZ" -C "$NL_HOME"
+if [[ ! -s "$HADOOP_TGZ" ]]; then
+  HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION-lean.tar.gz"
+  fetch "https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION-lean.tar.gz" "$HADOOP_TGZ" \
+    || { HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION.tar.gz"
+         fetch "https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION.tar.gz" "$HADOOP_TGZ"; }
+fi
+if [[ ! -x "$NL_HOME/hadoop-$HADOOP_VERSION/bin/hdfs" ]]; then
+  info "extracting Hadoop"
+  rm -rf "$NL_HOME/.extract" && mkdir -p "$NL_HOME/.extract"
+  tar -xzf "$HADOOP_TGZ" -C "$NL_HOME/.extract"
+  rm -rf "$NL_HOME/hadoop-$HADOOP_VERSION"
+  mv "$NL_HOME/.extract"/hadoop-* "$NL_HOME/hadoop-$HADOOP_VERSION"
+  rm -rf "$NL_HOME/.extract"
 fi
 ln -sfn "$NL_HOME/hadoop-$HADOOP_VERSION" "$NL_HOME/hadoop"
 
