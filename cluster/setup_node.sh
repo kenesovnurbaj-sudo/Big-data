@@ -37,12 +37,24 @@ fi
 mkdir -p "$NL_HOME"/{downloads,data/{namenode,datanode,tmp,spark-work},logs/{hadoop,spark},run}
 echo "$THIS_HOST" > "$NL_HOME/this_host"
 
-fetch() {  # fetch URL DEST
-  local url="$1" dst="$2"
-  if [[ -s "$dst" ]]; then info "cached: $(basename "$dst")"; return; fi
-  info "downloading $(basename "$dst")"
-  if curl -fL --retry 3 --progress-bar -o "$dst.part" "$url"; then mv "$dst.part" "$dst"
-  else rm -f "$dst.part"; return 1; fi
+fetch() {  # fetch DEST URL [URL...] — first working mirror wins; resumes partial downloads
+  local dst="$1"; shift
+  if [[ -s "$dst" ]]; then info "cached: $(basename "$dst")"; return 0; fi
+  local url attempt
+  for url in "$@"; do
+    for attempt in 1 2 3; do
+      info "downloading $(basename "$dst") from ${url#https://}  (attempt $attempt)"
+      # -C - : resume .part; abort if slower than 20 KB/s for 45 s (stalled Wi-Fi) and retry
+      local rc=0
+      curl -fL -C - --connect-timeout 20 --speed-limit 20000 --speed-time 45 \
+           --progress-bar -o "$dst.part" "$url" || rc=$?
+      if [[ $rc -eq 0 ]]; then mv "$dst.part" "$dst"; return 0; fi
+      if [[ $rc -eq 22 ]]; then rm -f "$dst.part"; break; fi   # HTTP 404 etc. -> next mirror
+      sleep 3                                                    # stalled / dropped -> resume
+    done
+    rm -f "$dst.part"
+  done
+  return 1
 }
 
 # --------------------------------------------------------------- 3. Hadoop
@@ -51,9 +63,11 @@ fetch() {  # fetch URL DEST
 HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION.tar.gz"
 if [[ ! -s "$HADOOP_TGZ" ]]; then
   HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION-lean.tar.gz"
-  fetch "https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION-lean.tar.gz" "$HADOOP_TGZ" \
+  H="hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION"
+  fetch "$HADOOP_TGZ" "https://dlcdn.apache.org/$H-lean.tar.gz" "https://archive.apache.org/dist/$H-lean.tar.gz" \
     || { HADOOP_TGZ="$NL_HOME/downloads/hadoop-$HADOOP_VERSION.tar.gz"
-         fetch "https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION.tar.gz" "$HADOOP_TGZ"; }
+         fetch "$HADOOP_TGZ" "https://dlcdn.apache.org/$H.tar.gz" "https://archive.apache.org/dist/$H.tar.gz"; } \
+    || die "Hadoop download failed — check the internet connection and re-run this script (it resumes)"
 fi
 if [[ ! -x "$NL_HOME/hadoop-$HADOOP_VERSION/bin/hdfs" ]]; then
   info "extracting Hadoop"
@@ -68,7 +82,9 @@ ln -sfn "$NL_HOME/hadoop-$HADOOP_VERSION" "$NL_HOME/hadoop"
 # ---------------------------------------------------------------- 4. Spark
 SPARK_DIST="spark-$SPARK_VERSION-bin-hadoop3"
 SPARK_TGZ="$NL_HOME/downloads/$SPARK_DIST.tgz"
-fetch "https://archive.apache.org/dist/spark/spark-$SPARK_VERSION/$SPARK_DIST.tgz" "$SPARK_TGZ"
+fetch "$SPARK_TGZ" "https://dlcdn.apache.org/spark/spark-$SPARK_VERSION/$SPARK_DIST.tgz" \
+      "https://archive.apache.org/dist/spark/spark-$SPARK_VERSION/$SPARK_DIST.tgz" \
+  || die "Spark download failed — check the internet connection and re-run this script (it resumes)"
 if [[ ! -d "$NL_HOME/$SPARK_DIST" ]]; then
   info "extracting Spark"; tar -xzf "$SPARK_TGZ" -C "$NL_HOME"
 fi
@@ -76,8 +92,9 @@ ln -sfn "$NL_HOME/$SPARK_DIST" "$NL_HOME/spark"
 
 # ------------------------------------------------------ 5. Iceberg runtime
 ICEBERG_JAR="iceberg-spark-runtime-3.5_2.12-$ICEBERG_VERSION.jar"
-fetch "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/$ICEBERG_VERSION/$ICEBERG_JAR" \
-      "$NL_HOME/downloads/$ICEBERG_JAR"
+fetch "$NL_HOME/downloads/$ICEBERG_JAR" \
+      "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/$ICEBERG_VERSION/$ICEBERG_JAR" \
+  || die "Iceberg jar download failed — re-run this script"
 rm -f "$NL_HOME/spark/jars"/iceberg-spark-runtime-*.jar
 cp "$NL_HOME/downloads/$ICEBERG_JAR" "$NL_HOME/spark/jars/"
 
