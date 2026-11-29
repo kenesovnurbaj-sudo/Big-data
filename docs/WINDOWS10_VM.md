@@ -1,4 +1,4 @@
-# Windows 10 laptop as a worker: Ubuntu VM in VirtualBox
+# Windows 10 laptop as a cluster node (our master): Ubuntu VM in VirtualBox
 
 On Windows 10, WSL2 sits behind NAT, so the other laptops cannot connect to it.
 Instead, run Ubuntu in a VirtualBox VM with a **bridged** network adapter: the VM
@@ -26,7 +26,7 @@ VirtualBox → **New**:
 | Name | `nl-worker` |
 | ISO image | the Ubuntu ISO; tick **Skip Unattended Installation** off (unattended is fine) |
 | Base memory | **10240 MB** (10 GB of the 16 GB) |
-| Processors | **4** (at least 4 — the cluster uses 4 cores per worker) |
+| Processors | **6** if Task Manager → Performance → CPU shows ≥ 8 logical processors, otherwise **4** (the master runs the driver next to a 4-core executor) |
 | Hard disk | **40 GB**, dynamically allocated |
 
 Before starting it: **Settings → Network → Adapter 1**
@@ -57,7 +57,8 @@ cd big-data
 Optional but convenient: Devices → Insert Guest Additions CD → run it, reboot (better screen + shared clipboard).
 
 ## 5. Continue with the common steps
-`docs/STEPS_RU.md` from step 3, with this VM as `nl-worker1` or `nl-worker2`.
+`docs/STEPS_RU.md` from step 3, with this VM as `nl-master`. Web UIs open in Firefox inside the VM
+(http://nl-master:9870, http://nl-master:8080) or from the other laptops.
 
 ## Daily use
 * Start VirtualBox → start the VM → connect Windows to the hotspot → in the VM: `hostname -I`
