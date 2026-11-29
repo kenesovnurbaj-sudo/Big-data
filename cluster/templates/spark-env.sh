@@ -16,6 +16,8 @@ export SPARK_MASTER_WEBUI_PORT=8080
 export SPARK_WORKER_CORES=${WORKER_CORES}
 export SPARK_WORKER_MEMORY=${WORKER_MEMORY}
 export SPARK_WORKER_WEBUI_PORT=8081
+# Master / Worker / History daemons only schedule work: 512 MB each (default 1 GB)
+export SPARK_DAEMON_MEMORY=512m
 export SPARK_WORKER_DIR="${NL_HOME}/data/spark-work"
 export SPARK_LOG_DIR="${NL_HOME}/logs/spark"
 export SPARK_PID_DIR="${NL_HOME}/run"
