@@ -137,7 +137,7 @@ def gold_aggregates(spark, table: str) -> dict:
 def run(spark, scale: int = 1, collect_stats: bool = True) -> dict:
     from pyspark.sql import functions as F
     from .ingest import read_raw
-    from .spark import current_snapshot
+    from .spark import current_snapshot, target_partitions
 
     s = settings()
     table = table_for_scale(scale)
@@ -145,7 +145,11 @@ def run(spark, scale: int = 1, collect_stats: bool = True) -> dict:
     batch_id = new_run_id("batch")
     cats = ensure_categories(spark)
     raw = read_raw(spark, s.raw_path(scale))
-    log(f"input {s.raw_path(scale)}: {raw.rdd.getNumPartitions()} partitions")
+    n_in = raw.rdd.getNumPartitions()
+    parts = target_partitions(spark)
+    if n_in < parts:          # 30 MB CSV = 1 split: spread it over all cores first
+        raw = raw.repartition(parts)
+    log(f"input {s.raw_path(scale)}: {n_in} file splits -> {raw.rdd.getNumPartitions()} partitions")
     out, stages = transform(spark, raw, cats, batch_id)
 
     quality = {}

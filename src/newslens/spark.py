@@ -114,6 +114,18 @@ def cluster_info(spark) -> dict:
     }
 
 
+def target_partitions(spark, executors: int | None = None, per_core: int = 2) -> int:
+    """How many partitions keep every core busy. Small inputs (AG News is ~30 MB,
+    Iceberg writes few files) otherwise arrive as 1-2 partitions = 1-2 busy cores."""
+    s = settings()
+    sc = spark.sparkContext
+    if sc.master.startswith("local"):
+        cores = sc.defaultParallelism
+    else:  # executors may still be registering: use the configured cluster size
+        cores = (executors or s.num_workers) * s.executor_cores
+    return max(8, cores * per_core)
+
+
 # ------------------------------------------------------------- iceberg
 def table_exists(spark, table: str) -> bool:
     try:

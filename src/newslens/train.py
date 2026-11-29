@@ -128,7 +128,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     from pyspark.sql import functions as F
-    from .spark import cluster_info, current_snapshot, get_spark, read_snapshot
+    from .spark import cluster_info, current_snapshot, get_spark, read_snapshot, target_partitions
     spark = get_spark("train")
     s = settings()
 
@@ -143,10 +143,11 @@ def main(argv=None):
     snap = current_snapshot(spark, ARTICLES)
     data = read_snapshot(spark, ARTICLES, snap).select(
         "article_id", "split", "label", "category", "title", "text", "text_clean")
-    train = data.filter("split = 'train'").cache()
-    test = data.filter("split = 'test'").cache()
+    parts = target_partitions(spark)
+    train = data.filter("split = 'train'").repartition(parts).cache()
+    test = data.filter("split = 'test'").repartition(parts).cache()
     n_train, n_test = train.count(), test.count()
-    log(f"training snapshot {snap}: train {n_train}, test {n_test}, cluster {cluster_info(spark)}")
+    log(f"training snapshot {snap}: train {n_train}, test {n_test}, {parts} partitions, cluster {cluster_info(spark)}")
 
     pipe = build_pipeline(1 << args.features, args.reg, args.max_iter, bigrams=not args.unigrams_only)
     params = {"num_features": 1 << args.features, "reg_param": args.reg, "max_iter": args.max_iter,

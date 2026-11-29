@@ -36,7 +36,7 @@ BENCH_SINK = f"{ARTICLES}_bench"
 def run_one(stage: str, scale: int, executors: int, repeat: int, embed_rows: int, sink: str) -> dict:
     from pyspark.sql import functions as F
     from .ingest import read_raw
-    from .spark import cluster_info, get_spark, table_exists, wait_for_executors
+    from .spark import cluster_info, get_spark, table_exists, target_partitions, wait_for_executors
     s = settings()
     local = executors == 0 or not s.is_cluster
     master = f"local[{s.executor_cores}]" if local else None
@@ -50,6 +50,9 @@ def run_one(stage: str, scale: int, executors: int, repeat: int, embed_rows: int
         from .process import ensure_categories, transform
         cats = ensure_categories(spark)
         raw = read_raw(spark, s.raw_path(scale))
+        parts = target_partitions(spark, None if local else executors)
+        if raw.rdd.getNumPartitions() < parts:
+            raw = raw.repartition(parts)
         out, _ = transform(spark, raw, cats, new_run_id("bench"))
         t0 = time.perf_counter()
         if sink == "iceberg":
@@ -66,7 +69,8 @@ def run_one(stage: str, scale: int, executors: int, repeat: int, embed_rows: int
         table = table_for_scale(scale)
         if not table_exists(spark, table):
             raise SystemExit(f"{table} missing — run: python -m newslens.process --scale {scale}")
-        train = spark.table(table).filter("split = 'train'").select("label", "text_clean")
+        train = (spark.table(table).filter("split = 'train'").select("label", "text_clean")
+                 .repartition(target_partitions(spark, None if local else executors)).cache())
         rows = train.count()
         pipe = build_pipeline(num_features=1 << 18, reg_param=1e-4, max_iter=10, bigrams=False)
         t0 = time.perf_counter()
