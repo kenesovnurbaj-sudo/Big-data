@@ -61,7 +61,5 @@ Then continue with the common steps (`cluster/cluster.env`, `./cluster/setup_nod
 * Web UIs and Streamlit open in the normal Windows browser: http://localhost:8501, http://nl-master:8080
   (add the 3 aliases to `C:\Windows\System32\drivers\etc\hosts` too if you want the names to work in the Windows browser).
 
-## Plan B — Windows 10 (no mirrored mode)
-WSL on Windows 10 sits behind NAT, so other laptops cannot reach it. Use a VirtualBox VM instead:
-Ubuntu 24.04 VM, 10 GB RAM, 6 CPUs, **Network → Attached to: Bridged Adapter (Wi-Fi)**.
-The VM gets its own IP on the hotspot; use that IP in `cluster.env` and follow the Linux steps inside the VM.
+## Windows 10
+Mirrored mode is not available: use an Ubuntu VM in VirtualBox instead — see [WINDOWS10_VM.md](WINDOWS10_VM.md).

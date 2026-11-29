@@ -3,9 +3,9 @@
 Роли:
 | Ноутбук | Имя в кластере | Кто |
 |---|---|---|
-| Windows, 16 ГБ RAM (через WSL2) | `nl-master` | мастер: NameNode, Spark Master, запуск `make …` и приложения |
-| ноутбук 2 | `nl-worker1` | воркер |
-| ноутбук 3 | `nl-worker2` | воркер |
+| Mac (Нурбай) | `nl-master` | мастер: NameNode, Spark Master, запуск `make …` и приложения |
+| Windows 10, 16 ГБ (Ubuntu в VirtualBox) | `nl-worker1` | воркер |
+| третий ноутбук | `nl-worker2` | воркер |
 
 Делайте шаги **по порядку** и сидите все трое рядом. Шаги 1–6 выполняются один раз.
 
@@ -13,8 +13,9 @@
 
 ## Шаг 1. Подготовить систему (каждый на своём ноутбуке)
 
-**Windows (мастер):** выполнить всё из [`WINDOWS_WSL.md`](WINDOWS_WSL.md), разделы 1–5.
-Дальше **все команды вводятся в окне Ubuntu**, не в PowerShell.
+**Windows 10 (воркер):** выполнить всё из [`WINDOWS10_VM.md`](WINDOWS10_VM.md), разделы 1–4
+(Ubuntu в VirtualBox, сетевой адаптер «Сетевой мост»). Дальше **все команды вводятся в терминале
+Ubuntu внутри виртуальной машины**. Windows 11 вместо этого может использовать [`WINDOWS_WSL.md`](WINDOWS_WSL.md).
 
 **Mac:**
 ```bash
@@ -35,17 +36,20 @@ cd big-data
 ## Шаг 3. Общая сеть
 1. Раздача интернета с телефона → подключить все 3 ноутбука.
 2. Узнать IP каждого:
-   * Windows: в Ubuntu `hostname -I` (должен совпадать с `ipconfig` в PowerShell)
    * Mac: `ipconfig getifaddr en0`
+   * Windows 10: в Ubuntu **внутри VM** `hostname -I` — это IP виртуальной машины, его и вписываем
+     (не IP самой Windows; адрес `10.0.2.15` значит, что не включён «Сетевой мост»)
 3. С каждого ноутбука пинговать два других: `ping -c 3 <IP>` — ответы должны приходить.
-   Нет ответа → выключить файрвол на Mac / проверить правила на Windows (WINDOWS_WSL.md §3).
+   Нет ответа → на Mac выключить файрвол (Системные настройки → Сеть → Файрвол). **На мастере это
+   обязательно**: воркеры подключаются к нему на порты 9000, 7077 и 7078–7110.
 
 ## Шаг 4. Заполнить `cluster/cluster.env` (один человек, потом всем)
 ```bash
 cp cluster/cluster.env.example cluster/cluster.env
 nano cluster/cluster.env
 ```
-Вписать `MASTER_IP` (Windows), `WORKER1_IP`, `WORKER2_IP`. Остальное не трогать.
+Вписать `MASTER_IP` (Mac), `WORKER1_IP` (VM на Windows), `WORKER2_IP`. Остальное не трогать.
+Если на Mac-мастере только 8 ГБ памяти, поставить `DRIVER_MEMORY=2g`.
 Затем закоммитить, чтобы у всех был одинаковый файл:
 ```bash
 git add cluster/cluster.env && git commit -m "Cluster IPs" && git push
@@ -54,9 +58,9 @@ git add cluster/cluster.env && git commit -m "Cluster IPs" && git push
 
 ## Шаг 5. Установка (каждый, со своим именем)
 ```bash
-./cluster/setup_node.sh nl-master      # Windows / Ubuntu
-./cluster/setup_node.sh nl-worker1     # ноутбук 2
-./cluster/setup_node.sh nl-worker2     # ноутбук 3
+./cluster/setup_node.sh nl-master      # Mac (мастер)
+./cluster/setup_node.sh nl-worker1     # Ubuntu VM на Windows 10
+./cluster/setup_node.sh nl-worker2     # третий ноутбук
 ```
 Попросит пароль (sudo), 10–20 минут. Потом:
 ```bash
@@ -75,14 +79,14 @@ ping -c 2 nl-master && ping -c 2 nl-worker1 && ping -c 2 nl-worker2
 ```bash
 ./cluster/start_node.sh
 ```
-Mac: чтобы не уснул — `caffeinate -dimsu &`. Windows: сон «Никогда» при зарядке.
+Mac: чтобы не уснул — `caffeinate -dimsu &`. Windows: сон «Никогда» при зарядке, VM не выключать.
 
 ## Шаг 8. Проверить (мастер)
 ```bash
 make check     # в конце: failed: 0
 make smoke     # задачи выполнены на nl-master, nl-worker1, nl-worker2
 ```
-Браузер на Windows: http://localhost:9870 (Datanodes = 3), http://localhost:8080 (Workers = 3).
+Браузер на Mac: http://nl-master:9870 (Datanodes = 3), http://nl-master:8080 (Workers = 3).
 
 ## Шаг 9. Пайплайн (мастер)
 ```bash
@@ -98,7 +102,7 @@ make benchmark         # полный (1–2 часа)
 
 ## Шаг 11. Приложение (мастер)
 ```bash
-make app               # открыть http://localhost:8501
+make app               # открыть http://nl-master:8501
 ```
 
 ## Сохранить результаты в GitHub (мастер)

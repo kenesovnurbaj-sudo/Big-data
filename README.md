@@ -25,7 +25,7 @@ Iceberg uses a **Hadoop catalog** whose warehouse lives on HDFS (`hdfs://nl-mast
 ## Quick start
 
 ### A. Real 3-laptop cluster (the graded setup)
-Full guide with troubleshooting: **[docs/CLUSTER_SETUP.md](docs/CLUSTER_SETUP.md)** · Windows node: **[docs/WINDOWS_WSL.md](docs/WINDOWS_WSL.md)** · Пошагово на русском: **[docs/STEPS_RU.md](docs/STEPS_RU.md)**.
+Full guide with troubleshooting: **[docs/CLUSTER_SETUP.md](docs/CLUSTER_SETUP.md)** · Windows 10 node: **[docs/WINDOWS10_VM.md](docs/WINDOWS10_VM.md)** · Windows 11 node: **[docs/WINDOWS_WSL.md](docs/WINDOWS_WSL.md)** · Пошагово на русском: **[docs/STEPS_RU.md](docs/STEPS_RU.md)**.
 ```bash
 # on all 3 laptops (same Wi-Fi / hotspot):
 cp cluster/cluster.env.example cluster/cluster.env       # put the 3 real IPs in, same file everywhere
