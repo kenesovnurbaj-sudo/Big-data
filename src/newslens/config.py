@@ -56,7 +56,8 @@ class Settings:
     def spark_master(self) -> str:
         if self.is_cluster:
             return os.environ.get("NEWSLENS_SPARK_MASTER", f"spark://{self.master_host}:7077")
-        return os.environ.get("NEWSLENS_SPARK_MASTER", "local[*]")
+        # 4 cores = the same as one cluster executor (and fits an 8 GB laptop)
+        return os.environ.get("NEWSLENS_SPARK_MASTER", "local[4]")
 
     @property
     def base(self) -> str:

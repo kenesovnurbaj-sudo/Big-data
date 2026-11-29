@@ -26,18 +26,19 @@ def build_pipeline(num_features: int = 1 << 18, reg_param: float = 1e-4, max_ite
     from pyspark.ml import Pipeline
     from pyspark.ml.classification import LogisticRegression
     from pyspark.ml.feature import (IDF, HashingTF, NGram, Normalizer, RegexTokenizer,
-                                    StopWordsRemover, VectorAssembler)
+                                    SQLTransformer, StopWordsRemover)
 
     stages = [
         RegexTokenizer(inputCol="text_clean", outputCol="tokens", pattern="\\s+", minTokenLength=2),
         StopWordsRemover(inputCol="tokens", outputCol="words"),
     ]
     if bigrams:
+        # unigrams + bigrams hashed into ONE feature space: half the model size of two
+        # separate spaces (memory per task!) and no VectorAssembler (streaming-friendly)
         stages += [
             NGram(n=2, inputCol="words", outputCol="bigrams"),
-            HashingTF(inputCol="words", outputCol="tf_uni", numFeatures=num_features),
-            HashingTF(inputCol="bigrams", outputCol="tf_bi", numFeatures=num_features),
-            VectorAssembler(inputCols=["tf_uni", "tf_bi"], outputCol="tf"),
+            SQLTransformer(statement="SELECT *, concat(words, bigrams) AS terms FROM __THIS__"),
+            HashingTF(inputCol="terms", outputCol="tf", numFeatures=num_features),
         ]
     else:
         stages += [HashingTF(inputCol="words", outputCol="tf", numFeatures=num_features)]
