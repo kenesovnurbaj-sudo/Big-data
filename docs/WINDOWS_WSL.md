@@ -19,8 +19,8 @@ Create `C:\Users\<your-user>\.wslconfig` (Notepad, "All files", no .txt extensio
 ```ini
 [wsl2]
 networkingMode=mirrored
-memory=12GB
-processors=6
+memory=12GB      # 16 GB laptop; on an 8 GB laptop use 6GB
+processors=4
 ```
 In Ubuntu create `/etc/wsl.conf` (so WSL does not overwrite our /etc/hosts):
 ```bash

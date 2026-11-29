@@ -3,9 +3,9 @@
 Роли:
 | Ноутбук | Имя в кластере | Кто |
 |---|---|---|
-| Mac (Нурбай) | `nl-master` | мастер: NameNode, Spark Master, запуск `make …` и приложения |
-| Windows 10, 16 ГБ (Ubuntu в VirtualBox) | `nl-worker1` | воркер |
-| третий ноутбук | `nl-worker2` | воркер |
+| Нурбай — Mac | `nl-master` | мастер: NameNode, Spark Master, запуск `make …` и приложения |
+| Улагат — Windows 10, 16 ГБ (Ubuntu в VirtualBox, [WINDOWS10_VM.md](WINDOWS10_VM.md)) | `nl-worker1` | воркер |
+| Дулат — Windows 11 (Ubuntu в WSL2, [WINDOWS_WSL.md](WINDOWS_WSL.md)) | `nl-worker2` | воркер |
 
 Делайте шаги **по порядку** и сидите все трое рядом. Шаги 1–6 выполняются один раз.
 
@@ -13,9 +13,12 @@
 
 ## Шаг 1. Подготовить систему (каждый на своём ноутбуке)
 
-**Windows 10 (воркер):** выполнить всё из [`WINDOWS10_VM.md`](WINDOWS10_VM.md), разделы 1–4
+**Дулат, Windows 11 (воркер):** выполнить всё из [`WINDOWS_WSL.md`](WINDOWS_WSL.md), разделы 1–5
+(Ubuntu в WSL2 с режимом `mirrored`). Все команды — в окне Ubuntu.
+
+**Улагат, Windows 10 (воркер):** выполнить всё из [`WINDOWS10_VM.md`](WINDOWS10_VM.md), разделы 1–4
 (Ubuntu в VirtualBox, сетевой адаптер «Сетевой мост»). Дальше **все команды вводятся в терминале
-Ubuntu внутри виртуальной машины**. Windows 11 вместо этого может использовать [`WINDOWS_WSL.md`](WINDOWS_WSL.md).
+Ubuntu внутри виртуальной машины**. 
 
 **Mac:**
 ```bash
@@ -37,7 +40,8 @@ cd big-data
 1. Раздача интернета с телефона → подключить все 3 ноутбука.
 2. Узнать IP каждого:
    * Mac: `ipconfig getifaddr en0`
-   * Windows 10: в Ubuntu **внутри VM** `hostname -I` — это IP виртуальной машины, его и вписываем
+   * Дулат (Windows 11): в Ubuntu `hostname -I` — должен совпадать с `ipconfig` в PowerShell
+   * Улагат (Windows 10): в Ubuntu **внутри VM** `hostname -I` — это IP виртуальной машины, его и вписываем
      (не IP самой Windows; адрес `10.0.2.15` значит, что не включён «Сетевой мост»)
 3. С каждого ноутбука пинговать два других: `ping -c 3 <IP>` — ответы должны приходить.
    Нет ответа → на Mac выключить файрвол (Системные настройки → Сеть → Файрвол). **На мастере это
@@ -59,8 +63,8 @@ git add cluster/cluster.env && git commit -m "Cluster IPs" && git push
 ## Шаг 5. Установка (каждый, со своим именем)
 ```bash
 ./cluster/setup_node.sh nl-master      # Mac (мастер)
-./cluster/setup_node.sh nl-worker1     # Ubuntu VM на Windows 10
-./cluster/setup_node.sh nl-worker2     # третий ноутбук
+./cluster/setup_node.sh nl-worker1     # Улагат: Ubuntu VM на Windows 10
+./cluster/setup_node.sh nl-worker2     # Дулат: Ubuntu WSL2 на Windows 11
 ```
 Попросит пароль (sudo), 10–20 минут. Потом:
 ```bash
