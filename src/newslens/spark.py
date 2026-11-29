@@ -50,6 +50,8 @@ def get_spark(app: str, *, master: str | None = None, executors: int | None = No
         cfg["spark.driver.memory"] = os.environ.get("NEWSLENS_DRIVER_MEMORY", "4g")
         cfg["spark.sql.shuffle.partitions"] = "16"
         cfg["spark.eventLog.enabled"] = "false"
+        cfg["spark.driver.host"] = "127.0.0.1"          # robust on laptops switching networks
+        cfg["spark.driver.bindAddress"] = "127.0.0.1"
     else:
         cfg["spark.driver.host"] = s.this_host
     if executors and master.startswith("spark://"):

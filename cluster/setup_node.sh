@@ -120,7 +120,7 @@ PY
 
 # ------------------------------------- 7. Pre-download the embedding model
 info "pre-downloading sentence-transformers/all-MiniLM-L6-v2 (executors load it from the local cache)"
-"$NL_HOME/venv/bin/python" -c "from sentence_transformers import SentenceTransformer as S; m=S('sentence-transformers/all-MiniLM-L6-v2'); print('embedding dim', m.get_sentence_embedding_dimension())" \
+"$NL_HOME/venv/bin/python" -c "from sentence_transformers import SentenceTransformer as S; m=S('sentence-transformers/all-MiniLM-L6-v2'); print('embedding dim', m.encode(['ok']).shape[-1])" \
   || warn "model download failed — embed.py will fall back to Word2Vec unless fixed"
 
 # ---------------------------------------------------- 8. configs + hosts
