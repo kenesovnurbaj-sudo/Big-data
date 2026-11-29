@@ -21,7 +21,7 @@ from .text import LABELS, clean_col, normalize_col
 from .utils import banner, log, now_utc, record_run, write_json
 
 
-def build_pipeline(num_features: int = 1 << 18, reg_param: float = 1e-4, max_iter: int = 100,
+def build_pipeline(num_features: int = 1 << 18, reg_param: float = 1e-5, max_iter: int = 200,
                    bigrams: bool = True):
     from pyspark.ml import Pipeline
     from pyspark.ml.classification import LogisticRegression
@@ -121,8 +121,9 @@ def tag_training_snapshot(spark, version: str, snapshot_id: int) -> str | None:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tune", action="store_true", help="TrainValidationSplit over regParam")
-    ap.add_argument("--reg", type=float, default=1e-4)
-    ap.add_argument("--max-iter", type=int, default=100)
+    # regParam ~ 1/(C * n_train): sklearn's C=1 on 120k articles -> ~1e-5
+    ap.add_argument("--reg", type=float, default=1e-5)
+    ap.add_argument("--max-iter", type=int, default=200)
     ap.add_argument("--features", type=int, default=18, help="log2 of HashingTF size")
     ap.add_argument("--unigrams-only", action="store_true")
     ap.add_argument("--predict", nargs="*", help="only classify the given sentences with the latest model")
@@ -158,7 +159,7 @@ def main(argv=None):
         from pyspark.ml.evaluation import MulticlassClassificationEvaluator
         from pyspark.ml.tuning import ParamGridBuilder, TrainValidationSplit
         lr = pipe.getStages()[-1]
-        grid = ParamGridBuilder().addGrid(lr.regParam, [1e-5, 1e-4, 1e-3]).build()
+        grid = ParamGridBuilder().addGrid(lr.regParam, [3e-6, 1e-5, 3e-5, 1e-4]).build()
         tvs = TrainValidationSplit(estimator=pipe, estimatorParamMaps=grid, trainRatio=0.9, seed=42,
                                    evaluator=MulticlassClassificationEvaluator(metricName="accuracy"),
                                    parallelism=2)
