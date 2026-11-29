@@ -1,0 +1,11 @@
+# Installed on EVERY node (executors need pandas/pyarrow/torch for mapInPandas).
+# pyspark is installed separately with the exact SPARK_VERSION from cluster.env
+# (see cluster/setup_node.sh, or requirements-local.txt for single-laptop dev).
+numpy>=1.26,<2.0          # PySpark 3.5 is not fully NumPy-2 compatible
+pandas>=2.1,<2.3
+pyarrow>=14,<18
+sentence-transformers>=3.0,<6
+torch>=2.2
+matplotlib>=3.8
+streamlit>=1.38,<2
+pytest>=8

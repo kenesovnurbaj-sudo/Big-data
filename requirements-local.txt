@@ -1,0 +1,4 @@
+# Single-laptop development mode (NEWSLENS_MODE=local): no Hadoop install needed.
+#   uv venv --python 3.11 .venv && uv pip install -r requirements-local.txt
+-r requirements.txt
+pyspark==3.5.8
