@@ -66,7 +66,19 @@ tab_cls, tab_search, tab_lake, tab_exp, tab_stream = st.tabs(
 # ---------------------------------------------------------------- classify
 with tab_cls:
     st.subheader("One sentence in, one topic out")
-    text = st.text_area("News text", "Apple announces a new artificial intelligence chip.", height=90)
+    EXAMPLES = {
+        "Sports": "Messi scores twice as Barcelona beat Real Madrid in the final",
+        "World": "UN leaders meet in Geneva to discuss the ceasefire and humanitarian aid",
+        "Business": "Oil prices fall as investors worry about slowing demand and higher interest rates",
+        "Sci/Tech": "Apple announces a new artificial intelligence chip for its laptops",
+    }
+    st.session_state.setdefault("cls_text", EXAMPLES["Sci/Tech"])
+    def _set_example(t):
+        st.session_state["cls_text"] = t
+    st.caption("Try an example (the model is trained on full headlines, not single words):")
+    for col, (name, ex) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):
+        col.button(name, on_click=set_example, args=(ex,), key=f"ex{name}")
+    text = st.text_area("News text", key="cls_text", height=90)
     if st.button("Classify", type="primary") and text.strip():
         from newslens.train import predict_texts
         t0 = time.perf_counter()
