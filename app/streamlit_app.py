@@ -77,7 +77,7 @@ with tab_cls:
         st.session_state["cls_text"] = t
     st.caption("Try an example (the model is trained on full headlines, not single words):")
     for col, (name, ex) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):
-        col.button(name, on_click=set_example, args=(ex,), key=f"ex{name}")
+        col.button(name, on_click=_set_example, args=(ex,), key=f"ex_{name}")
     text = st.text_area("News text", key="cls_text", height=90)
     if st.button("Classify", type="primary") and text.strip():
         from newslens.train import predict_texts
